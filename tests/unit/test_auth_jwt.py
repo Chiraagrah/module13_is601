@@ -26,7 +26,11 @@ def test_password_hash_and_verification():
 
 
 @pytest.mark.parametrize("token_type", [TokenType.ACCESS, TokenType.REFRESH])
-def test_create_and_decode_token(token_type):
+def test_create_and_decode_token(token_type, monkeypatch):
+    async def not_blacklisted(_jti):
+        return False
+
+    monkeypatch.setattr(auth_jwt, "is_blacklisted", not_blacklisted)
     user_id = uuid4()
     token = auth_jwt.create_token(user_id, token_type)
     payload = run_async(auth_jwt.decode_token(token, token_type))
@@ -86,6 +90,10 @@ def test_decode_rejects_expired_invalid_type_and_blacklisted_tokens(monkeypatch)
 def test_jwt_get_current_user_success_missing_inactive_and_decode_error(
     db_session, test_user, monkeypatch
 ):
+    async def not_blacklisted(_jti):
+        return False
+
+    monkeypatch.setattr(auth_jwt, "is_blacklisted", not_blacklisted)
     token = auth_jwt.create_token(test_user.id, TokenType.ACCESS)
     assert run_async(auth_jwt.get_current_user(token, db_session)).id == test_user.id
 
