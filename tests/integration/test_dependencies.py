@@ -103,3 +103,33 @@ def test_get_current_active_user_inactive(mock_verify_token):
 
     assert exc_info.value.status_code == status.HTTP_400_BAD_REQUEST
     assert exc_info.value.detail == "Inactive user"
+
+
+@pytest.mark.parametrize(
+    "token_data",
+    [
+        {"sub": str(uuid4())},
+        uuid4(),
+    ],
+)
+def test_get_current_user_minimal_token_payloads(mock_verify_token, token_data):
+    mock_verify_token.return_value = token_data
+
+    response = get_current_user(token="minimal-token")
+
+    assert response.username == "unknown"
+    assert response.email == "unknown@example.com"
+    assert response.is_active is True
+
+
+@pytest.mark.parametrize("token_data", ["unsupported", {"username": "incomplete"}])
+def test_get_current_user_rejects_unsupported_or_incomplete_payload(
+    mock_verify_token, token_data
+):
+    mock_verify_token.return_value = token_data
+
+    with pytest.raises(HTTPException) as exc_info:
+        get_current_user(token="invalid-payload")
+
+    assert exc_info.value.status_code == status.HTTP_401_UNAUTHORIZED
+    assert exc_info.value.detail == "Could not validate credentials"
