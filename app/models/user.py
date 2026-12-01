@@ -117,10 +117,18 @@ class User(Base):
         password = user_data.get("password")
         if not password or len(password) < 6:
             raise ValueError("Password must be at least 6 characters long")
+
+        email = user_data["email"]
+        username = user_data.get("username")
+        if not username:
+            username = email.split("@", 1)[0]
+
+        first_name = user_data.get("first_name") or "User"
+        last_name = user_data.get("last_name") or "Account"
         
         # Check for duplicate email or username
         existing_user = db.query(cls).filter(
-            or_(cls.email == user_data["email"], cls.username == user_data["username"])
+            or_(cls.email == email, cls.username == username)
         ).first()
         if existing_user:
             raise ValueError("Username or email already exists")
@@ -128,10 +136,10 @@ class User(Base):
         # Create new user instance
         hashed_password = cls.hash_password(password)
         user = cls(
-            first_name=user_data["first_name"],
-            last_name=user_data["last_name"],
-            email=user_data["email"],
-            username=user_data["username"],
+            first_name=first_name,
+            last_name=last_name,
+            email=email,
+            username=username,
             password=hashed_password,
             is_active=True,
             is_verified=False

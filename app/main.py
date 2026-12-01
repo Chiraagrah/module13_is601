@@ -91,13 +91,30 @@ def register(user_create: UserCreate, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
 
+@app.post(
+    "/register",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["auth"],
+)
+def register_alias(user_create: UserCreate, db: Session = Depends(get_db)):
+    """Assignment-compatible registration route."""
+    return register(user_create, db)
+
 # ------------------------------------------------------------------------------
 # User Login Endpoints
 # ------------------------------------------------------------------------------
 @app.post("/auth/login", response_model=TokenResponse, tags=["auth"])
 def login_json(user_login: UserLogin, db: Session = Depends(get_db)):
     """Login with JSON payload"""
-    auth_result = User.authenticate(db, user_login.username, user_login.password)
+    login_identifier = user_login.email or user_login.username
+    if not login_identifier:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Username or email is required",
+        )
+
+    auth_result = User.authenticate(db, str(login_identifier), user_login.password)
     if auth_result is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -110,10 +127,10 @@ def login_json(user_login: UserLogin, db: Session = Depends(get_db)):
 
     # Ensure expires_at is timezone-aware
     expires_at = auth_result.get("expires_at")
-    if expires_at and expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
-    else:
+    if expires_at is None:
         expires_at = datetime.now(timezone.utc) + timedelta(minutes=15)
+    elif expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
 
     return TokenResponse(
         access_token=auth_result["access_token"],
@@ -128,6 +145,11 @@ def login_json(user_login: UserLogin, db: Session = Depends(get_db)):
         is_active=user.is_active,
         is_verified=user.is_verified
     )
+
+@app.post("/login", response_model=TokenResponse, tags=["auth"])
+def login_alias(user_login: UserLogin, db: Session = Depends(get_db)):
+    """Assignment-compatible login route."""
+    return login_json(user_login, db)
 
 @app.post("/auth/token", tags=["auth"])
 def login_form(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):

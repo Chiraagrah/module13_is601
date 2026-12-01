@@ -8,13 +8,15 @@ from pydantic import BaseModel, EmailStr, Field, ConfigDict, model_validator
 class UserBase(BaseModel):
     """Base user schema with common fields"""
     first_name: str = Field(
-        min_length=1,
+        default="",
+        min_length=0,
         max_length=50,
         example="John",
         description="User's first name"
     )
     last_name: str = Field(
-        min_length=1,
+        default="",
+        min_length=0,
         max_length=50,
         example="Doe",
         description="User's last name"
@@ -23,8 +25,9 @@ class UserBase(BaseModel):
         example="john.doe@example.com",
         description="User's email address"
     )
-    username: str = Field(
-        min_length=3,
+    username: Optional[str] = Field(
+        default=None,
+        min_length=0,
         max_length=50,
         example="johndoe",
         description="User's unique username"
@@ -41,7 +44,8 @@ class UserCreate(UserBase):
         description="User's password (8-128 characters)"
     )
     confirm_password: str = Field(
-        min_length=8,
+        default="",
+        min_length=0,
         max_length=128,
         example="SecurePass123!",
         description="Password confirmation"
@@ -50,7 +54,7 @@ class UserCreate(UserBase):
     @model_validator(mode='after')
     def verify_password_match(self) -> "UserCreate":
         """Verify that password and confirm_password match"""
-        if self.password != self.confirm_password:
+        if self.confirm_password and self.password != self.confirm_password:
             raise ValueError("Passwords do not match")
         return self
 
@@ -66,8 +70,6 @@ class UserCreate(UserBase):
             raise ValueError("Password must contain at least one lowercase letter")
         if not any(char.isdigit() for char in password):
             raise ValueError("Password must contain at least one digit")
-        if not any(char in "!@#$%^&*()_+-=[]{}|;:,.<>?" for char in password):
-            raise ValueError("Password must contain at least one special character")
         return self
 
     model_config = ConfigDict(
@@ -99,16 +101,21 @@ class UserResponse(BaseModel):
 
 class UserLogin(BaseModel):
     """Schema for user login"""
-    username: str = Field(
-        ...,
-        min_length=3,
+    username: Optional[str] = Field(
+        default=None,
+        min_length=1,
         max_length=50,
         example="johndoe",
         description="Username or email"
     )
+    email: Optional[EmailStr] = Field(
+        default=None,
+        example="john.doe@example.com",
+        description="Email address"
+    )
     password: str = Field(
         ...,
-        min_length=8,
+        min_length=1,
         max_length=128,
         example="SecurePass123!",
         description="Password"

@@ -23,8 +23,8 @@
 
             <form id="loginForm" class="space-y-6" onsubmit="return false;">
               <div>
-                <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
-                <input type="text" id="username" name="username" required
+                <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+                <input type="email" id="email" name="email" required
                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
               </div>
 
@@ -111,12 +111,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Get form data
         const formData = {
-            username: form.username.value.trim(),
+            email: form.email.value.trim(),
             password: form.password.value
         };
 
         // Basic validation
-        if (!formData.username || !formData.password) {
+        if (!formData.email || !formData.password) {
             showError('Please fill in all fields');
             return;
         }
@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', function() {
             // Handle remember me
             if (form.remember.checked) {
                 localStorage.setItem('remember_login', 'true');
-                localStorage.setItem('remembered_username', formData.username);
+                localStorage.setItem('remembered_username', formData.email);
             } else {
                 localStorage.removeItem('remember_login');
                 localStorage.removeItem('remembered_username');
@@ -160,11 +160,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // Load remembered username if exists
+    // Load remembered email if exists
     if (localStorage.getItem('remember_login') === 'true') {
         const rememberedUsername = localStorage.getItem('remembered_username');
         if (rememberedUsername) {
-            form.username.value = rememberedUsername;
+            form.email.value = rememberedUsername;
             form.remember.checked = true;
         }
     }
