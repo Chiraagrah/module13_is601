@@ -1,18 +1,18 @@
 # app/auth/redis.py
 try:
-    import aioredis
+    from redis import asyncio as redis_asyncio
 except (ImportError, ModuleNotFoundError):
-    aioredis = None
+    redis_asyncio = None
 
 from app.core.config import get_settings
 
 settings = get_settings()
 
 async def get_redis():
-    if aioredis is None:
+    if redis_asyncio is None:
         return None
     if not hasattr(get_redis, "redis"):
-        get_redis.redis = await aioredis.from_url(
+        get_redis.redis = redis_asyncio.from_url(
             settings.REDIS_URL or "redis://localhost"
         )
     return get_redis.redis

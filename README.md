@@ -4,6 +4,8 @@ FastAPI application with JWT login and registration, Jinja front-end pages, Post
 
 ## Run locally
 
+Requires Python 3.11 or newer.
+
 ```bash
 python3 -m venv venv
 source venv/bin/activate

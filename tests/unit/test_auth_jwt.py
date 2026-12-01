@@ -1,5 +1,7 @@
 import asyncio
+import builtins
 from concurrent.futures import ThreadPoolExecutor
+import importlib
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -119,7 +121,7 @@ def test_jwt_get_current_user_success_missing_inactive_and_decode_error(
 
 def test_redis_optional_and_available_paths(monkeypatch):
     async def exercise_optional_redis():
-        monkeypatch.setattr(auth_redis, "aioredis", None)
+        monkeypatch.setattr(auth_redis, "redis_asyncio", None)
         assert await auth_redis.get_redis() is None
         await auth_redis.add_to_blacklist("jti", 60)
         assert await auth_redis.is_blacklisted("jti") is False
@@ -140,11 +142,11 @@ def test_redis_optional_and_available_paths(monkeypatch):
 
     class FakeRedisLibrary:
         @staticmethod
-        async def from_url(_url):
+        def from_url(_url):
             return redis_client
 
     async def exercise_redis():
-        monkeypatch.setattr(auth_redis, "aioredis", FakeRedisLibrary)
+        monkeypatch.setattr(auth_redis, "redis_asyncio", FakeRedisLibrary)
         if hasattr(auth_redis.get_redis, "redis"):
             del auth_redis.get_redis.redis
         assert await auth_redis.get_redis() is redis_client
@@ -153,3 +155,20 @@ def test_redis_optional_and_available_paths(monkeypatch):
 
     run_async(exercise_redis())
     del auth_redis.get_redis.redis
+
+
+def test_redis_client_import_is_optional(monkeypatch):
+    original_import = builtins.__import__
+
+    def import_without_redis(name, *args, **kwargs):
+        if name == "redis":
+            raise ImportError("Redis client is unavailable")
+        return original_import(name, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(builtins, "__import__", import_without_redis)
+        importlib.reload(auth_redis)
+        assert auth_redis.redis_asyncio is None
+
+    importlib.reload(auth_redis)
+    assert auth_redis.redis_asyncio is not None
