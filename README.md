@@ -50,6 +50,22 @@ pytest tests/e2e/test_auth_ui.py -v
 
 The E2E suite checks successful registration and login, short-password registration feedback, and wrong-password login feedback.
 
+## Screenshots
+
+### Test results
+
+![Playwright E2E test run showing all 16 tests passed](docs/screenshots/playwright-e2e-passed.png)
+
+![GitHub Actions workflow history showing a successful run](docs/screenshots/github-actions-runs.png)
+
+### Application
+
+![Calculations dashboard with a successful calculation and history](docs/screenshots/calculation-dashboard.png)
+
+![Login page showing successful login feedback](docs/screenshots/login-success.png)
+
+![Registration page showing duplicate username or email feedback](docs/screenshots/registration-validation-error.png)
+
 ## Docker Hub
 
 GitHub Actions publishes the image to [Docker Hub](https://hub.docker.com/r/choreazam/601_module13) after the checks pass on `main`.
