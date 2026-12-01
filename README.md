@@ -52,12 +52,15 @@ The E2E suite checks successful registration and login, short-password registrat
 
 ## Docker Hub
 
-Published image:
+GitHub Actions publishes the image to [Docker Hub](https://hub.docker.com/r/choreazam/601_module13) after the checks pass on `main`.
 
-- https://hub.docker.com/r/choreazam/601_module13
-- `choreazam/601_module13:latest`
+Pull the latest deployment:
 
-GitHub Actions builds, tests, and pushes this image after unit, integration, security, and Playwright checks pass on `main`.
+```bash
+docker pull choreazam/601_module13:latest
+```
+
+Each deployment also publishes a commit-specific tag: `choreazam/601_module13:<commit-sha>`.
 
 Configure these GitHub repository secrets for deployment:
 
